@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Cambio Bs — Conversor BCV</title>
+<meta name="description" content="Convierte Bolívares a Dólar, Euro y USDT con la tasa oficial del BCV">
+<meta name="theme-color" content="#0A0E17">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0A0E17;
+    --panel:#131B2E;
+    --panel-2:#0F1626;
+    --border:#1E2A44;
+    --text:#EDEFF4;
+    --muted:#8792A6;
+    --gold:#E8B93F;
+    --teal:#26D3B3;
+    --blue:#5B8DEF;
+    --green:#4ADE80;
+    --radius:18px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:radial-gradient(1200px 600px at 50% -10%, #16203A 0%, var(--bg) 55%);
+    color:var(--text);
+    font-family:'Inter',system-ui,sans-serif;
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+    padding-bottom:40px;
+  }
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:0.01ms !important; animation-iteration-count:1 !important;}
+  }
+
+  /* ---------- Ticker ---------- */
+  .ticker-wrap{
+    background:var(--panel-2);
+    border-bottom:1px solid var(--border);
+    overflow:hidden;
+    white-space:nowrap;
+    position:sticky;
+    top:0;
+    z-index:10;
+  }
+  .ticker{
+    display:inline-block;
+    padding:9px 0;
+    font-family:'JetBrains Mono',monospace;
+    font-size:13px;
+    animation:scroll-left 22s linear infinite;
+  }
+  @keyframes scroll-left{
+    0%{transform:translateX(0);}
+    100%{transform:translateX(-50%);}
+  }
+  .ticker span{ margin:0 22px; color:var(--muted); }
+  .ticker b{ color:var(--text); font-weight:700; }
+  .tk-up{ color:var(--green); }
+  .tk-usd{ color:var(--green); }
+  .tk-eur{ color:var(--blue); }
+  .tk-usdt{ color:var(--teal); }
+
+  /* ---------- Header ---------- */
+  header{
+    max-width:480px;
+    margin:0 auto;
+    padding:28px 20px 8px;
+    text-align:center;
+  }
+  .eyebrow{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;
+    letter-spacing:0.14em;
+    color:var(--gold);
+    text-transform:uppercase;
+  }
+  h1{
+    font-family:'Space Grotesk',sans-serif;
+    font-size:30px;
+    font-weight:700;
+    margin:6px 0 2px;
+    letter-spacing:-0.01em;
+  }
+  h1 .bs{ color:var(--gold); }
+  .subtitle{ color:var(--muted); font-size:13px; margin:0; }
+
+  /* ---------- Container ---------- */
+  main{ max-width:480px; margin:0 auto; padding:20px; }
+
+  .card{
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    padding:22px;
+    margin-bottom:16px;
+  }
+
+  /* Currency tabs */
+  .tabs{
+    display:flex;
+    gap:8px;
+    margin-bottom:18px;
+  }
+  .tab{
+    flex:1;
+    padding:10px 0;
+    text-align:center;
+    border-radius:12px;
+    background:var(--panel-2);
+    border:1px solid var(--border);
+    color:var(--muted);
+    font-family:'JetBrains Mono',monospace;
+    font-size:13px;
+    font-weight:700;
+    cursor:pointer;
+    transition:all .15s ease;
+    user-select:none;
+  }
+  .tab.active[data-cur="USD"]{ background:rgba(74,222,128,0.12); border-color:var(--green); color:var(--green); }
+  .tab.active[data-cur="EUR"]{ background:rgba(91,141,239,0.12); border-color:var(--blue); color:var(--blue); }
+  .tab.active[data-cur="USDT"]{ background:rgba(38,211,179,0.12); border-color:var(--teal); color:var(--teal); }
+
+  /* Converter rows */
+  .row{
+    background:var(--panel-2);
+    border:1px solid var(--border);
+    border-radius:14px;
+    padding:14px 16px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+  }
+  .row + .row{ margin-top:8px; }
+  .row label{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;
+    color:var(--muted);
+    letter-spacing:0.05em;
+    display:block;
+    margin-bottom:4px;
+  }
+  .row input{
+    background:transparent;
+    border:none;
+    outline:none;
+    color:var(--text);
+    font-family:'Space Grotesk',sans-serif;
+    font-size:24px;
+    font-weight:700;
+    width:100%;
+    min-width:0;
+  }
+  .row .unit{
+    font-family:'JetBrains Mono',monospace;
+    font-size:13px;
+    font-weight:700;
+    color:var(--muted);
+    white-space:nowrap;
+  }
+
+  .swap-btn{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    margin:10px auto;
+    width:38px;
+    height:38px;
+    border-radius:50%;
+    background:var(--panel-2);
+    border:1px solid var(--border);
+    color:var(--gold);
+    cursor:pointer;
+    transition:transform .2s ease;
+  }
+  .swap-btn:active{ transform:rotate(180deg); }
+
+  .rate-note{
+    margin-top:14px;
+    font-size:12px;
+    color:var(--muted);
+    line-height:1.5;
+    padding-top:14px;
+    border-top:1px dashed var(--border);
+  }
+  .rate-note b{ color:var(--text); }
+
+  /* Status / refresh */
+  .status-row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:14px;
+    font-size:12px;
+    color:var(--muted);
+  }
+  .status-row .dot{
+    display:inline-block;
+    width:7px; height:7px;
+    border-radius:50%;
+    background:var(--green);
+    margin-right:6px;
+  }
+  .status-row .dot.stale{ background:#E8B93F; }
+  .status-row .dot.off{ background:#8792A6; }
+  #refreshBtn{
+    background:none;
+    border:1px solid var(--border);
+    color:var(--muted);
+    font-family:'Inter',sans-serif;
+    font-size:12px;
+    padding:5px 10px;
+    border-radius:8px;
+    cursor:pointer;
+  }
+  #refreshBtn:active{ opacity:0.7; }
+
+  /* Rates board */
+  .board{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:10px;
+  }
+  .board .item{
+    background:var(--panel-2);
+    border:1px solid var(--border);
+    border-radius:14px;
+    padding:14px;
+  }
+  .board .item .lbl{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;
+    color:var(--muted);
+    letter-spacing:0.05em;
+  }
+  .board .item .val{
+    font-family:'Space Grotesk',sans-serif;
+    font-size:20px;
+    font-weight:700;
+    margin-top:4px;
+  }
+  .board .item.usd .val{ color:var(--green); }
+  .board .item.eur .val{ color:var(--blue); }
+
+  /* Install banner */
+  .install{
+    background:linear-gradient(135deg, rgba(232,185,63,0.10), rgba(38,211,179,0.06));
+    border:1px solid var(--border);
+  }
+  .install h3{
+    font-family:'Space Grotesk',sans-serif;
+    font-size:15px;
+    margin:0 0 6px;
+  }
+  .install p{ font-size:12.5px; color:var(--muted); margin:0 0 10px; line-height:1.5;}
+  .install ol{ margin:0; padding-left:18px; font-size:12.5px; color:var(--text); line-height:1.7;}
+  #installBtn{
+    margin-top:12px;
+    width:100%;
+    padding:11px;
+    border-radius:12px;
+    border:none;
+    background:var(--gold);
+    color:#1A1300;
+    font-weight:700;
+    font-size:13px;
+    cursor:pointer;
+    display:none;
+  }
+
+  footer{
+    max-width:480px;
+    margin:8px auto 0;
+    padding:0 20px;
+    text-align:center;
+    color:var(--muted);
+    font-size:11px;
+    line-height:1.6;
+  }
+</style>
+</head>
+<body>
+
+  <div class="ticker-wrap">
+    <div class="ticker" id="ticker">
+      <span>Cargando tasas<b>…</b></span>
+    </div>
+  </div>
+
+  <header>
+    <div class="eyebrow">Tasa oficial · Banco Central de Venezuela</div>
+    <h1>Cambio <span class="bs">Bs</span></h1>
+    <p class="subtitle">Convierte Bolívares a Dólar, Euro y USDT</p>
+  </header>
+
+  <main>
+
+    <div class="card">
+      <div class="status-row">
+        <span><span class="dot" id="statusDot"></span><span id="statusText">Actualizando…</span></span>
+        <button id="refreshBtn">Actualizar</button>
+      </div>
+
+      <div class="tabs">
+        <div class="tab active" data-cur="USD">USD</div>
+        <div class="tab" data-cur="EUR">EUR</div>
+        <div class="tab" data-cur="USDT">USDT</div>
+      </div>
+
+      <div class="row">
+        <div style="flex:1">
+          <label>Bolívares</label>
+          <input id="inputBs" type="text" inputmode="decimal" placeholder="0,00" value="100">
+        </div>
+        <div class="unit">Bs</div>
+      </div>
+
+      <div class="swap-btn" id="swapBtn" title="Invertir dirección">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M7 10l5-6 5 6M12 4v16M17 14l-5 6-5-6"/></svg>
+      </div>
+
+      <div class="row">
+        <div style="flex:1">
+          <label id="outLabel">Dólares</label>
+          <input id="inputMoneda" type="text" inputmode="decimal" placeholder="0,00" value="0">
+        </div>
+        <div class="unit" id="outUnit">USD</div>
+      </div>
+
+      <div class="rate-note" id="rateNote">
+        1 USD = <b id="rateInline">—</b> Bs (tasa BCV)
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="board">
+        <div class="item usd">
+          <div class="lbl">USD OFICIAL</div>
+          <div class="val" id="usdVal">—</div>
+        </div>
+        <div class="item eur">
+          <div class="lbl">EUR OFICIAL</div>
+          <div class="val" id="eurVal">—</div>
+        </div>
+      </div>
+      <div class="rate-note" style="border-top:none;padding-top:10px;margin-top:10px;">
+        <b>USDT</b> se calcula con la misma tasa oficial del dólar (BCV), ya que es una moneda estable ligada 1:1 al dólar. El precio real de USDT en mercados P2P puede variar.
+      </div>
+    </div>
+
+    <div class="card install" id="installCard">
+      <h3>📲 Instala esta app en tu celular</h3>
+      <p>Es 100% gratis. No necesita Google Play — se instala directo desde el navegador y funciona sin internet una vez cargada.</p>
+      <ol>
+        <li>Abre este enlace en <b>Chrome</b> (Android)</li>
+        <li>Toca el menú (⋮) → <b>"Instalar app"</b> o <b>"Añadir a pantalla de inicio"</b></li>
+        <li>Confirma — listo, queda como una app más</li>
+      </ol>
+      <button id="installBtn">Instalar ahora</button>
+    </div>
+
+  </main>
+
+  <footer>
+    Fuente: Banco Central de Venezuela (BCV), vía dolarapi.com · Última actualización de tasa: <span id="fechaAct">—</span><br>
+    Esta app es informativa y no constituye asesoría financiera.
+  </footer>
+
+<script>
+  const API_USD = 'https://ve.dolarapi.com/v1/dolares/oficial';
+  const API_EUR = 'https://ve.dolarapi.com/v1/euros/oficial';
+  const CACHE_KEY = 'cambiobs_rates_v1';
+
+  let rates = { usd: null, eur: null, fecha: null };
+  let currentCurrency = 'USD';
+  let lastEdited = 'bs'; // 'bs' or 'moneda'
+
+  const el = (id) => document.getElementById(id);
+  const fmt = (n, d=2) => {
+    if (n === null || n === undefined || isNaN(n)) return '—';
+    return n.toLocaleString('es-VE', { minimumFractionDigits: d, maximumFractionDigits: d });
+  };
+  const parseNum = (s) => {
+    if (!s) return 0;
+    const clean = s.replace(/\./g,'').replace(',', '.').replace(/[^0-9.]/g,'');
+    const v = parseFloat(clean);
+    return isNaN(v) ? 0 : v;
+  };
+
+  function rateFor(cur){
+    if (cur === 'EUR') return rates.eur;
+    return rates.usd; // USD and USDT share the same BCV rate
+  }
+
+  function setStatus(state, text){
+    const dot = el('statusDot');
+    dot.className = 'dot' + (state === 'stale' ? ' stale' : state === 'off' ? ' off' : '');
+    el('statusText').textContent = text;
+  }
+
+  async function fetchRates(showStatus=true){
+    if (showStatus) setStatus('loading', 'Actualizando…');
+    try{
+      const [usdRes, eurRes] = await Promise.all([
+        fetch(API_USD, { cache: 'no-store' }),
+        fetch(API_EUR, { cache: 'no-store' })
+      ]);
+      if (!usdRes.ok || !eurRes.ok) throw new Error('bad response');
+      const usdData = await usdRes.json();
+      const eurData = await eurRes.json();
+      rates.usd = usdData.promedio || usdData.venta || usdData.compra;
+      rates.eur = eurData.promedio || eurData.venta || eurData.compra;
+      rates.fecha = usdData.fechaActualizacion || new Date().toISOString();
+      localStorage.setItem(CACHE_KEY, JSON.stringify(rates));
+      setStatus('ok', 'Tasa actualizada');
+      renderAll();
+    }catch(err){
+      const cached = localStorage.getItem(CACHE_KEY);
+      if (cached){
+        rates = JSON.parse(cached);
+        setStatus('stale', 'Sin conexión · mostrando última tasa guardada');
+        renderAll();
+      } else {
+        setStatus('off', 'No se pudo obtener la tasa. Revisa tu conexión.');
+      }
+    }
+  }
+
+  function renderTicker(){
+    const usd = fmt(rates.usd);
+    const eur = fmt(rates.eur);
+    const usdt = fmt(rates.usd);
+    const piece = `<span>USD <b class="tk-usd">${usd}</b> Bs</span><span>EUR <b class="tk-eur">${eur}</b> Bs</span><span>USDT <b class="tk-usdt">≈ ${usdt}</b> Bs</span>`;
+    el('ticker').innerHTML = piece + piece; // duplicated for seamless scroll
+  }
+
+  function renderBoard(){
+    el('usdVal').textContent = rates.usd ? fmt(rates.usd) + ' Bs' : '—';
+    el('eurVal').textContent = rates.eur ? fmt(rates.eur) + ' Bs' : '—';
+    if (rates.fecha){
+      try{
+        const d = new Date(rates.fecha);
+        el('fechaAct').textContent = d.toLocaleString('es-VE', { dateStyle:'medium', timeStyle:'short' });
+      }catch(e){ el('fechaAct').textContent = rates.fecha; }
+    }
+  }
+
+  function renderConversion(){
+    const r = rateFor(currentCurrency);
+    el('rateInline').textContent = r ? fmt(r) : '—';
+    el('outUnit').textContent = currentCurrency;
+    el('outLabel').textContent = currentCurrency === 'EUR' ? 'Euros' : currentCurrency === 'USDT' ? 'USDT' : 'Dólares';
+
+    if (!r) return;
+
+    if (lastEdited === 'bs'){
+      const bs = parseNum(el('inputBs').value);
+      el('inputMoneda').value = bs > 0 ? fmt(bs / r) : '';
+    } else {
+      const moneda = parseNum(el('inputMoneda').value);
+      el('inputBs').value = moneda > 0 ? fmt(moneda * r) : '';
+    }
+  }
+
+  function renderAll(){
+    renderTicker();
+    renderBoard();
+    renderConversion();
+  }
+
+  // Tabs
+  document.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      currentCurrency = tab.dataset.cur;
+      renderConversion();
+    });
+  });
+
+  // Inputs
+  el('inputBs').addEventListener('input', () => { lastEdited = 'bs'; renderConversion(); });
+  el('inputMoneda').addEventListener('input', () => { lastEdited = 'moneda'; renderConversion(); });
+
+  // Swap
+  el('swapBtn').addEventListener('click', () => {
+    lastEdited = lastEdited === 'bs' ? 'moneda' : 'bs';
+    renderConversion();
+  });
+
+  // Refresh
+  el('refreshBtn').addEventListener('click', () => fetchRates(true));
+
+  // Load cached rates immediately, then refresh from network
+  const cached = localStorage.getItem(CACHE_KEY);
+  if (cached){
+    try{ rates = JSON.parse(cached); renderAll(); setStatus('stale','Cargando tasa guardada…'); }catch(e){}
+  }
+  fetchRates();
+
+  // Refresh automatically every 5 minutes while app is open
+  setInterval(() => fetchRates(false), 5 * 60 * 1000);
+
+  // PWA install prompt
+  let deferredPrompt;
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    el('installBtn').style.display = 'block';
+  });
+  el('installBtn').addEventListener('click', async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    el('installBtn').style.display = 'none';
+  });
+  window.addEventListener('appinstalled', () => {
+    el('installCard').style.display = 'none';
+  });
+
+  // Register service worker
+  if ('serviceWorker' in navigator){
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    });
+  }
+</script>
+</body>
+</html>
